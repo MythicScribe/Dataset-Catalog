@@ -31,8 +31,9 @@ const { done, failed } = await dailyCheck({
     github: createGitHub({ token, repository }),
     days,
 });
+const count = catalog.entries.length;
 const summary = [
-    `# Daily check of ${catalog.entries.length} entries`,
+    `# Daily check of ${count} ${count === 1 ? 'entry' : 'entries'}`,
     '',
     `Schemas for authors of MythicScribe at \`${schemas.from}\`; removal after ${days} days.`,
     '',

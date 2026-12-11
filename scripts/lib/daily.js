@@ -96,11 +96,18 @@ export async function dailyCheck({
         const issue = issues.get(entry.id);
         if (errors.length === 0) {
             if (issue !== undefined) {
-                for (const pull of await github.pullRequestsFrom(removalBranch(issue.number))) {
+                const branch = removalBranch(issue.number);
+                const pulls = await github.pullRequestsFrom(branch);
+                for (const pull of pulls) {
                     if (pull.state === 'open') {
                         await github.closePullRequest(pull.number);
                         done.push(`${entry.id}: closed the removal pull request #${pull.number}`);
                     }
+                }
+                // Also when the maintainer closed it, or a run stopped between the two calls.
+                if (pulls.length > 0) {
+                    await github.deleteBranch(branch);
+                    done.push(`${entry.id}: deleted the branch ${branch}`);
                 }
                 await github.closeIssue(issue.number, 'The entry passes its daily check again.');
                 done.push(`${entry.id}: passes again, closed #${issue.number}`);

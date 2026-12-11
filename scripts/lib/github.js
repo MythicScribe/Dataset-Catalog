@@ -103,6 +103,18 @@ export function createGitHub({ token, repository }) {
             await call('PATCH', `${repo}/pulls/${number}`, { state: 'closed' });
         },
 
+        /** Deletes a branch of the repo; one that is already gone is no error. */
+        async deleteBranch(branch) {
+            try {
+                await call('DELETE', `${repo}/git/refs/heads/${branch}`);
+            } catch (error) {
+                // GitHub answers 422 "Reference does not exist".
+                if (error.status !== 422) {
+                    throw error;
+                }
+            }
+        },
+
         /**
          * Opens a pull request to the default branch from a new `branch`, whose one commit writes
          * `content` to the file at `path`.
