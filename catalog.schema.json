@@ -1,0 +1,60 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Dataset catalog",
+    "description": "The Custom datasets and Bundles of MythicScribe that their publishers host, which the extension offers to add.",
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$",
+                "description": "`publisher/name`, unique in the catalog. It never changes: the daily check knows the entry by it."
+            },
+            "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The name that the extension lists."
+            },
+            "description": {
+                "type": "string",
+                "minLength": 1,
+                "description": "What the data adds, in a sentence or two."
+            },
+            "plugins": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "minItems": 1,
+                "uniqueItems": true,
+                "description": "The Plugins whose names the data holds, as its Datasets' `plugin` fields name them."
+            },
+            "license": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The license of the data: an SPDX id, or NOASSERTION. Any text is accepted."
+            },
+            "homepage": {
+                "type": "string",
+                "pattern": "^https?://",
+                "description": "Where to read about the data, or report a problem with it."
+            },
+            "maintainers": {
+                "type": "array",
+                "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$"
+                },
+                "minItems": 1,
+                "uniqueItems": true,
+                "description": "The GitHub logins, without @, whom the daily check mentions when the entry fails."
+            },
+            "url": {
+                "type": "string",
+                "pattern": "^https://",
+                "description": "The Custom dataset or Bundle, in the Dataset shape: what the extension adds to MythicScribe.customDatasets."
+            }
+        },
+        "required": ["id", "name", "description", "plugins", "license", "maintainers", "url"],
+        "additionalProperties": false
+    }
+}
