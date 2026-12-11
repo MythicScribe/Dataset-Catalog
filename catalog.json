@@ -1,1 +1,15 @@
-[]
+[
+    {
+        "id": "Lxlp38/trial",
+        "name": "Trial entry",
+        "description": "A trial of the catalog checks; it will be removed.",
+        "plugins": [
+            "MyPlugin"
+        ],
+        "license": "CC0-1.0",
+        "maintainers": [
+            "this-login-does-not-exist-12345"
+        ],
+        "url": "https://raw.githubusercontent.com/MythicScribe/Dataset-Catalog/trial-data/good.mythicdatasets.json"
+    }
+]
