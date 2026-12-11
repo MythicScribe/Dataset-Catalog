@@ -125,7 +125,7 @@ describe('dailyCheck', () => {
         assert.equal(github.pulls.length, 1);
     });
 
-    it('closes the issue, and its open removal pull request, whose branch it deletes, when the entry passes again', async () => {
+    it('closes the issue, and its open removal pull request, and deletes its branch, when the entry passes again', async () => {
         const github = fakeGitHub();
         await runOn(github, 0, [broken], new Set(['a/broken']));
         await runOn(github, 14, [broken], new Set(['a/broken']));
@@ -133,10 +133,19 @@ describe('dailyCheck', () => {
         assert.equal(github.issues[0].open, false);
         assert.equal(github.pulls[0].state, 'closed');
         assert.deepEqual([...github.branches], []);
-        assert.equal(done.length, 2);
+        assert.equal(done.length, 3);
         // A new failure later is a new issue.
         await runOn(github, 16, [broken], new Set(['a/broken']));
         assert.deepEqual(github.issues.map(({ open }) => open), [false, true]);
+    });
+
+    it('deletes the branch of a removal pull request that the maintainer closed, when the entry passes again', async () => {
+        const github = fakeGitHub();
+        await runOn(github, 0, [broken], new Set(['a/broken']));
+        await runOn(github, 14, [broken], new Set(['a/broken']));
+        await github.closePullRequest(github.pulls[0].number);
+        await runOn(github, 15, [broken], new Set());
+        assert.deepEqual([...github.branches], []);
     });
 
     it('closes the issue of an entry that is no longer in the catalog', async () => {
