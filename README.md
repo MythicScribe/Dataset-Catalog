@@ -56,7 +56,7 @@ An entry is reviewed once, when it is added. After that, MythicScribe downloads 
 A workflow checks every entry once a day, as the pull request did (without the list of replaced names).
 
 - At an entry's first failure, it opens an issue that mentions the entry's `maintainers`, and only one: the next days' runs find it.
-- When the entry passes again, the issue closes by itself.
+- When the entry passes again, the issue closes by itself, and so does its removal pull request, if one is open: the workflow deletes that pull request's branch.
 - When the entry still fails 14 days after the issue was opened, the workflow opens a pull request that removes it, one per issue. The maintainer merges it, or closes it to keep the entry. Nothing removes an entry without the maintainer.
 
 A maintainer can also ask for their entry to be removed, by issue or by pull request.

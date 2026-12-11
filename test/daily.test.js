@@ -10,10 +10,12 @@ function fakeGitHub() {
     const issues = [];
     const pulls = [];
     const comments = [];
+    const branches = new Set();
     return {
         issues,
         pulls,
         comments,
+        branches,
         /** An issue that someone other than the workflow opened. */
         addIssueBy(author, body) {
             issues.push({ number: next++, author, body, createdAt: new Date().toISOString(), open: true });
@@ -44,7 +46,11 @@ function fakeGitHub() {
         async openPullRequest(pull) {
             const opened = { number: next++, state: 'open', ...pull };
             pulls.push(opened);
+            branches.add(pull.branch);
             return { number: opened.number };
+        },
+        async deleteBranch(branch) {
+            branches.delete(branch);
         },
     };
 }
@@ -119,13 +125,14 @@ describe('dailyCheck', () => {
         assert.equal(github.pulls.length, 1);
     });
 
-    it('closes the issue, and its open removal pull request, when the entry passes again', async () => {
+    it('closes the issue, and its open removal pull request, whose branch it deletes, when the entry passes again', async () => {
         const github = fakeGitHub();
         await runOn(github, 0, [broken], new Set(['a/broken']));
         await runOn(github, 14, [broken], new Set(['a/broken']));
         const { done } = await runOn(github, 15, [broken], new Set());
         assert.equal(github.issues[0].open, false);
         assert.equal(github.pulls[0].state, 'closed');
+        assert.deepEqual([...github.branches], []);
         assert.equal(done.length, 2);
         // A new failure later is a new issue.
         await runOn(github, 16, [broken], new Set(['a/broken']));

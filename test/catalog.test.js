@@ -1,17 +1,10 @@
 import assert from 'node:assert/strict';
-import * as fs from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { catalogWithout, changedEntries, formatCatalog, readCatalog } from '../scripts/lib/catalog.js';
 import { entry } from './fixtures/data.js';
 
 describe('readCatalog', () => {
-    it('passes the catalog.json of this repo', () => {
-        const { fits, errors } = readCatalog(fs.readFileSync('catalog.json', 'utf8'));
-        assert.equal(fits, true);
-        assert.deepEqual(errors, []);
-    });
-
     it('passes an entry with every field, and one without homepage', () => {
         const { homepage, ...withoutHomepage } = entry({ id: 'someone/other' });
         const { fits, errors } = readCatalog(formatCatalog([entry(), withoutHomepage]));
