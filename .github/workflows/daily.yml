@@ -1,0 +1,51 @@
+name: Daily check
+
+on:
+  # GitHub turns this schedule off after 60 days without activity in the repo, and emails the
+  # maintainer, who turns it back on (README.md, "Removal").
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: The days an entry may fail after its issue before a pull request removes it
+        type: number
+        default: 14
+
+permissions: {}
+
+# Two runs at once could open an issue for the same entry twice.
+concurrency:
+  group: daily-check
+
+jobs:
+  check:
+    name: Check every entry
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # The removal pull request's branch and commit
+      issues: write # The issue of an entry that fails, its comments, and closing it
+      pull-requests: write # The removal pull request, and closing it
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The schemas for authors come from MythicScribe's master, unless the repository variable
+      # SCHEMAS_REF names another branch, tag or commit of it (README.md, "Trying the workflows").
+      - name: Check every entry
+        env:
+          DAYS: ${{ inputs.days }}
+          SCHEMAS: ${{ vars.SCHEMAS_REF || 'master' }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run daily

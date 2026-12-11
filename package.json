@@ -1,0 +1,20 @@
+{
+    "name": "dataset-catalog",
+    "private": true,
+    "description": "The Dataset catalog of MythicScribe, and the checks of its entries",
+    "license": "CC0-1.0",
+    "type": "module",
+    "engines": {
+        "node": ">=24"
+    },
+    "scripts": {
+        "test": "node --test \"test/*.test.js\"",
+        "check": "node scripts/checkPullRequest.js",
+        "daily": "node scripts/dailyCheck.js",
+        "format": "node scripts/format.js",
+        "lint:workflows": "node scripts/lintWorkflows.js"
+    },
+    "dependencies": {
+        "ajv": "^8.20.0"
+    }
+}
