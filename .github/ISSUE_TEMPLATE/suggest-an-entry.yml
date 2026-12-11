@@ -1,0 +1,65 @@
+name: Suggest an entry
+description: Ask for a Custom dataset or Bundle that you host to be listed, without opening a pull request.
+title: 'Add the entry '
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The maintainer turns this into a pull request to `catalog.json`, whose checks then run on your data. What each field means, and what the review looks at: the README's "Publishing a Custom dataset".
+  - type: input
+    id: id
+    attributes:
+      label: id
+      description: '`publisher/name`, which no other entry has, and which never changes. Letters, digits, `.`, `_` and `-`.'
+      placeholder: yourname/mypack
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: name
+      description: The name that MythicScribe lists.
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: description
+      description: What the data adds, in a sentence or two.
+    validations:
+      required: true
+  - type: input
+    id: plugins
+    attributes:
+      label: plugins
+      description: The Plugins whose names the data holds, separated by commas.
+      placeholder: MyPlugin, MythicMobs
+    validations:
+      required: true
+  - type: input
+    id: license
+    attributes:
+      label: license
+      description: The license of the data, as an SPDX id (such as `MIT` or `CC-BY-4.0`), or `NOASSERTION`.
+    validations:
+      required: true
+  - type: input
+    id: homepage
+    attributes:
+      label: homepage
+      description: Where to read about the data, or report a problem with it. Optional.
+  - type: input
+    id: maintainers
+    attributes:
+      label: maintainers
+      description: The GitHub logins, without @ and separated by commas, whom the daily check mentions when the data fails.
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: url
+      description: The https URL of your Custom dataset or Bundle, in the Dataset shape (`"shape": 3`).
+      placeholder: https://raw.githubusercontent.com/yourname/mypack/main/mypack.mythicdatasets.json
+    validations:
+      required: true
