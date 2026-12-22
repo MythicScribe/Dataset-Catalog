@@ -6,7 +6,7 @@ A Custom dataset adds names to MythicScribe: the Mechanics, Enums, Placeholders,
 
 ## Publishing a Custom dataset
 
-1. **Write it in the Dataset shape**: one JSON file, `{ "shape": 3, "datasets": { ... } }`, or a Bundle that lists several. MythicScribe's README, "Custom Datasets", says how. Name the file `*.mythicdatasets.json` (a Bundle `*.mythicbundle.json`), and VS Code checks it as you write. The old format (`{ "version": 2, "data": ... }`, or a Bundle entry with an `elementType` other than `Bundle`) is not accepted.
+1. **Write it in the Dataset shape**: one JSON file, `{ "shape": 4, "datasets": { ... } }`, or a Bundle that lists several. MythicScribe's wiki, [Custom Datasets](https://github.com/MythicScribe/MythicScribe/wiki/Custom-Datasets), says how. Name the file `*.mythicdatasets.json` (a Bundle `*.mythicbundle.json`), and VS Code checks it as you write. Another shape, and the old format (`{ "version": 2, "data": ... }`, or a Bundle entry with an `elementType` other than `Bundle`), are not accepted.
 2. **Host it** at an https URL that serves the file itself, such as `https://raw.githubusercontent.com/<you>/<repo>/main/mypack.mythicdatasets.json`. A Bundle lists https URLs, or paths that start with `.`, relative to the Bundle; not files on your machine.
 3. **Add an entry** to `catalog.json` by pull request, at the end of the list, written as the file is (4 spaces; `npm run format` writes it so). If you would rather not open a pull request, fill in the issue form "Suggest an entry", and the maintainer opens it for you.
 
@@ -42,8 +42,8 @@ The pull request's checks, whose results are in its job summary:
 
 - `catalog.json` fits its schema, each `id` is its own, and the file is written with 4 spaces.
 - Each `maintainers` login of a new or changed entry is a GitHub account.
-- Its `url`, and each URL its Bundles list, downloads and fits MythicScribe's schemas for authors (`custom-datasets-v3.schema.json` or `custom-datasets-bundle.schema.json`), and none is in the old format.
-- The built-in names it replaces: the names that MythicScribe's own data (the newest Published datasets) has at the same path and key as the entry's. A Custom dataset's names win over the built-in ones, so the maintainer reads this list before approving.
+- Its `url`, and each URL its Bundles list, downloads and fits MythicScribe's schemas for authors (`custom-datasets-v4.schema.json` or `custom-datasets-bundle.schema.json`), and none is in another shape or in the old format.
+- The built-in names it replaces: the names of the entry that MythicScribe's own data (the newest Published datasets) has too, in the same section: the name of a mechanic or a placeholder whatever its plugin, and the value of an enum in a Minecraft version that both have it in. A Custom dataset's names win over the built-in ones, so the maintainer reads this list before approving. It also has what the entry adds to the Object types, which can change how a line is read: a type of its own, and the signs and the followers (`followedBy`) that it adds to a built-in one.
 
 The maintainer then reads what the data is for and approves, or asks for changes.
 
@@ -65,7 +65,7 @@ A maintainer can also ask for their entry to be removed, by issue or by pull req
 
 - **The daily schedule stops** after 60 days without activity in the repo: GitHub turns it off, and emails the maintainer. Turn it back on in Actions > "Daily check" > "Enable workflow".
 - **No check is required on `main`.** The removal pull request is opened with the workflow's `GITHUB_TOKEN`, and GitHub starts no workflow for it: a required check would never run.
-- **The schemas for authors** come from MythicScribe's `master`. To check with another branch, tag or commit of MythicScribe, set the repository variable `SCHEMAS_REF` (Settings > Secrets and variables > Actions > Variables); both workflows read it. Delete it to go back to `master`.
+- **The schemas for authors** come from `json-schemas/` on MythicScribe's `main`. To check with another branch, tag or commit of MythicScribe, set the repository variable `SCHEMAS_REF` (Settings > Secrets and variables > Actions > Variables); both workflows read it. Delete it to go back to `main`.
 - **A trial of the removal**: run "Daily check" by hand (Actions > "Daily check" > "Run workflow") with `days` set to 0. A broken entry gets its issue on the first run, and its removal pull request on the second.
 
 ## Running the checks locally
@@ -79,7 +79,7 @@ npm run check -- --base <file>  # the pull request's check of catalog.json, agai
 npm run lint:workflows          # actionlint and zizmor, as the pull request's workflows job runs them (needs Docker)
 ```
 
-`SCHEMAS` names the branch, tag or commit of MythicScribe whose schemas for authors they check with, or a local checkout of MythicScribe (`master` by default); `DATASETS`, the URL or local file of the Published datasets that the replaced names are listed against. The calls that open and close issues and pull requests (`scripts/lib/github.js`) run only on GitHub; the tests stub them.
+`SCHEMAS` names the branch, tag or commit of MythicScribe whose schemas for authors they check with, or a local checkout of MythicScribe (`main` by default); `DATASETS`, the URL or local file of the Published datasets that the replaced names are listed against. The calls that open and close issues and pull requests (`scripts/lib/github.js`) run only on GitHub; the tests stub them.
 
 ## License
 

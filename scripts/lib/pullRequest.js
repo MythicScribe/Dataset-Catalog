@@ -1,5 +1,5 @@
 // The check of a pull request: catalog.json, then each entry it adds or changes, with the built-in
-// names that entry replaces, for the maintainer's review.
+// names that entry replaces and what it adds to the Object types, for the maintainer's review.
 import { changedEntries, readCatalog } from './catalog.js';
 import { checkEntryData } from './entry.js';
 import { replacedNames } from './replacedNames.js';
@@ -90,18 +90,18 @@ export async function checkPullRequest({
         if (replaced.length === 0) {
             summary.push(
                 files.length > 0
-                    ? `It replaces no built-in names (Published datasets build ${published.build}).`
+                    ? `It replaces no built-in names, and adds nothing to the Object types (Published datasets build ${published.build}).`
                     : 'No file of it passes, so no built-in names are listed.'
             );
         } else {
             summary.push(
-                `### Built-in names it replaces (Published datasets build ${published.build})`,
+                `### Built-in names it replaces, and what it adds to the Object types (Published datasets build ${published.build})`,
                 '',
-                '| File | Path | Names |',
+                '| File | Place | Names |',
                 '| --- | --- | --- |',
                 ...replaced.map(
-                    ({ url, path, names }) =>
-                        `| ${url} | ${code(path)} | ${names.map(code).join(', ')} |`
+                    ({ url, place, names }) =>
+                        `| ${url} | ${code(place)} | ${names.map(code).join(', ')} |`
                 )
             );
         }

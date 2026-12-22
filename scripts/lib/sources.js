@@ -6,17 +6,22 @@ import * as path from 'node:path';
 
 import Ajv2020 from 'ajv/dist/2020.js';
 
-const CUSTOM_DATASET_SCHEMA = 'custom-datasets-v3.schema.json';
-const BUNDLE_SCHEMA = 'custom-datasets-bundle.schema.json';
+/** The number of the Dataset shape that MythicScribe reads, and that an entry's data is written in. */
+export const DATASET_SHAPE = 4;
+
+/** The folder of MythicScribe that holds the three files below. */
+const SCHEMAS_FOLDER = 'json-schemas';
+export const CUSTOM_DATASET_SCHEMA = `custom-datasets-v${DATASET_SHAPE}.schema.json`;
+export const BUNDLE_SCHEMA = 'custom-datasets-bundle.schema.json';
 /** The Dataset shape, which the schema of a Custom dataset `$ref`s by this file name. */
-const SHAPE = 'datasets-v3.shape.json';
+const SHAPE = `datasets-v${DATASET_SHAPE}.shape.json`;
 
 /** The branch of MythicScribe that the schemas for authors come from, unless `SCHEMAS` says another. */
-export const DEFAULT_SCHEMAS_REF = 'master';
+export const DEFAULT_SCHEMAS_REF = 'main';
 
 /** The newest Published datasets, as the extension downloads them. */
 export const PUBLISHED_DATASETS_URL =
-    'https://raw.githubusercontent.com/MythicScribe/MythicScribe-Data/published/datasets-v3.json';
+    `https://raw.githubusercontent.com/MythicScribe/MythicScribe-Data/published/datasets-v${DATASET_SHAPE}.json`;
 
 /** How long a download may take before it counts as failed. */
 const DOWNLOAD_TIMEOUT_MS = 30_000;
@@ -54,13 +59,13 @@ function isFolder(where) {
 
 /**
  * The schemas for authors, and the shape they `$ref`, which check the files of an entry. `from` is
- * a branch, tag or commit of MythicScribe, or a local folder that holds the three files (a
- * checkout of MythicScribe).
+ * a branch, tag or commit of MythicScribe, or a local checkout of it.
  */
 export async function loadAuthorSchemas(from = DEFAULT_SCHEMAS_REF) {
     const where = isFolder(from)
-        ? (file) => path.join(from, file)
-        : (file) => `https://raw.githubusercontent.com/MythicScribe/MythicScribe/${from}/${file}`;
+        ? (file) => path.join(from, SCHEMAS_FOLDER, file)
+        : (file) =>
+              `https://raw.githubusercontent.com/MythicScribe/MythicScribe/${from}/${SCHEMAS_FOLDER}/${file}`;
     const [shape, customDataset, bundle] = await Promise.all(
         [SHAPE, CUSTOM_DATASET_SCHEMA, BUNDLE_SCHEMA].map(async (file) => {
             try {

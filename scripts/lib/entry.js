@@ -1,5 +1,6 @@
 // The check of an entry's data: its `url`, and each URL its Bundles list, downloaded and checked
 // against the schemas for authors, as the extension would read them.
+import { BUNDLE_SCHEMA, CUSTOM_DATASET_SCHEMA, DATASET_SHAPE } from './sources.js';
 
 /** How many places that do not fit its schema the check names for a file. */
 const SHOWN_SCHEMA_ERRORS = 10;
@@ -37,10 +38,14 @@ export async function checkEntryData(url, { fetchJson, schemas }) {
                     ? `${at}: a file of the old format (version ${json.version}), which the catalog refuses: write it in the Dataset shape`
                     : `${at}: neither a Bundle (a list) nor a Custom dataset (an object with a shape)`
             );
+        } else if (isObject(json) && json.shape !== DATASET_SHAPE) {
+            errors.push(
+                `${at}: its shape is ${JSON.stringify(json.shape)}, which the catalog refuses: write it in the Dataset shape ${DATASET_SHAPE}`
+            );
         } else {
             const schemaErrors = schemas.customDatasetErrors(json);
             if (schemaErrors.length > 0) {
-                errors.push(notFitting(at, 'custom-datasets-v3.schema.json', schemaErrors));
+                errors.push(notFitting(at, CUSTOM_DATASET_SCHEMA, schemaErrors));
             } else {
                 files.push({ url: at, datasets: json.datasets });
             }
@@ -50,7 +55,7 @@ export async function checkEntryData(url, { fetchJson, schemas }) {
     async function visitBundle(at, items, stack) {
         const schemaErrors = schemas.bundleErrors(items);
         if (schemaErrors.length > 0) {
-            errors.push(notFitting(at, 'custom-datasets-bundle.schema.json', schemaErrors));
+            errors.push(notFitting(at, BUNDLE_SCHEMA, schemaErrors));
             return;
         }
         for (const { pathOrUrl, source, elementType } of items) {

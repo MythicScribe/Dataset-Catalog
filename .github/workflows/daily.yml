@@ -2,7 +2,7 @@ name: Daily check
 
 on:
   # GitHub turns this schedule off after 60 days without activity in the repo, and emails the
-  # maintainer, who turns it back on (README.md, "Removal").
+  # maintainer, who turns it back on (README.md, "For the maintainer").
   schedule:
     - cron: '17 5 * * *'
   workflow_dispatch:
@@ -41,11 +41,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # The schemas for authors come from MythicScribe's master, unless the repository variable
-      # SCHEMAS_REF names another branch, tag or commit of it (README.md, "Trying the workflows").
+      # The schemas for authors come from MythicScribe's main, unless the repository variable
+      # SCHEMAS_REF names another branch, tag or commit of it (README.md, "For the maintainer").
       - name: Check every entry
         env:
           DAYS: ${{ inputs.days }}
-          SCHEMAS: ${{ vars.SCHEMAS_REF || 'master' }}
+          SCHEMAS: ${{ vars.SCHEMAS_REF || 'main' }}
           GITHUB_TOKEN: ${{ github.token }}
         run: npm run daily

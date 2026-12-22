@@ -37,17 +37,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # The schemas for authors come from MythicScribe's master, unless the repository variable
-      # SCHEMAS_REF names another branch, tag or commit of it (README.md, "Trying the workflows").
+      # The schemas for authors come from MythicScribe's main, unless the repository variable
+      # SCHEMAS_REF names another branch, tag or commit of it (README.md, "For the maintainer").
       - name: Test the checks
         env:
-          SCHEMAS: ${{ vars.SCHEMAS_REF || 'master' }}
+          SCHEMAS: ${{ vars.SCHEMAS_REF || 'main' }}
         run: npm test
 
       # Writes what it found, and the built-in names each entry replaces, in the job summary.
       - name: Check catalog.json and its new or changed entries
         env:
-          SCHEMAS: ${{ vars.SCHEMAS_REF || 'master' }}
+          SCHEMAS: ${{ vars.SCHEMAS_REF || 'main' }}
           GITHUB_TOKEN: ${{ github.token }}
         run: npm run check -- --base base/catalog.json
 

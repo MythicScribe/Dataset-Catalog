@@ -1,53 +1,137 @@
-// The built-in names that an entry's data replaces: those of the Published datasets at the same
-// path and key as its own. It is a listing for the review, not the extension's merge: the extension
-// decides what wins, and how.
-
-const MECHANIC_PATH =
-    /^(aigoals|aitargets|auracomponents|conditions|consumeeffects|mechanics|targeters|triggers)\//;
-const META_KEYWORDS_PATH = 'placeholders/metakeywords.json';
+// The built-in names that an entry's data replaces: those that the Published datasets have in the
+// same section, under the same name. It is a listing for the review, not the extension's merge: the
+// extension decides what wins, and how. What it adds to the Object types is listed too, as that can
+// change how a line is read.
 
 /**
- * The names of a Dataset at this path, each with the form it is compared in: Mechanics by each of
- * their names, in any case, as the extension finds them; Meta keywords by keyword; the Datasets
- * that are objects (Enums, Sounds, Placeholders, File types, Schemas) by key. A Composed Enum adds
- * its parts to the built-in ones and replaces nothing.
+ * The names that are among the built-in ones, once each: `compared` gives the form they are compared
+ * in.
  */
-function namesOf(path, dataset) {
-    if (path.startsWith('composed/')) {
-        return [];
-    }
-    if (MECHANIC_PATH.test(path)) {
-        return dataset.flatMap((mechanic) =>
-            mechanic.name.map((name) => ({ name, compared: name.toLowerCase() }))
-        );
-    }
-    if (path === META_KEYWORDS_PATH) {
-        return dataset.map(({ keyword }) => ({ name: keyword, compared: keyword }));
-    }
-    if (typeof dataset === 'object' && dataset !== null && !Array.isArray(dataset)) {
-        return Object.keys(dataset).map((key) => ({ name: key, compared: key }));
-    }
-    return [];
+function namesAmong(names, builtIn, compared = (name) => name) {
+    const builtInNames = new Set(builtIn.map(compared));
+    return [...new Set(names.filter((name) => builtInNames.has(compared(name))))];
+}
+
+/** The names that are not among the built-in ones, once each. */
+function namesNotAmong(names, builtIn) {
+    return [...new Set(names)].filter((name) => !builtIn.includes(name));
+}
+
+const inAnyCase = (name) => name.toLowerCase();
+
+/** What an object has at a key of its own: an empty object when it has none. */
+function at(object, key) {
+    return Object.hasOwn(object, key) ? object[key] : {};
+}
+
+/** The keys of an object of Schema options or Placeholders, with their aliases. */
+function keysAndAliases(named) {
+    return Object.entries(named).flatMap(([key, { aliases = [] }]) => [key, ...aliases]);
+}
+
+/** Whether a Minecraft version has both values of an Enum: one with no `versions` is in each. */
+function shareAVersion(value, other) {
+    return [value].flat().some(({ versions }) =>
+        [other].flat().some(
+            ({ versions: others }) =>
+                !versions || !others || versions.some((version) => others.includes(version))
+        )
+    );
 }
 
 /**
- * The names of each path of a Custom dataset's `datasets` that the Published datasets also have at
- * that path: `[{ path, names }]`, the paths in the file's order, none without such a name.
+ * For each section of the Datasets, the names to list of a Custom one (`custom`), beside `builtIn`:
+ * `[{ under, names }]`, `under` being the names on the way to them in the section. They are compared
+ * as the extension merges them. What the `parts` of an Enum take from elsewhere is not listed.
+ */
+const SECTIONS = {
+    // What it adds, as a Custom dataset replaces nothing of a built-in Object type.
+    objectTypes: (custom, builtIn) => {
+        const builtInSigns = Object.values(builtIn).flatMap(({ signs = {} }) => Object.keys(signs));
+        const isBuiltIn = (id) => Object.hasOwn(builtIn, id);
+        const added = Object.keys(custom).filter((id) => !isBuiltIn(id));
+        const extended = Object.keys(custom).filter(isBuiltIn);
+        return [
+            { under: [], names: added },
+            ...extended.flatMap((id) => {
+                const { signs = {}, followedBy = [] } = custom[id];
+                const { followedBy: builtInFollowers = [] } = builtIn[id];
+                return [
+                    { under: [id, 'signs'], names: namesNotAmong(Object.keys(signs), builtInSigns) },
+                    { under: [id, 'followedBy'], names: namesNotAmong(followedBy, builtInFollowers) },
+                ];
+            }),
+        ];
+    },
+    objects: (custom, builtIn) =>
+        Object.entries(custom).flatMap(([objectType, plugins]) => {
+            const namesOf = (objects) => objects.flatMap(({ name }) => name);
+            const builtInNames = Object.values(at(builtIn, objectType)).flatMap(namesOf);
+            return Object.entries(plugins).map(([plugin, objects]) => ({
+                under: [objectType, plugin],
+                names: namesAmong(namesOf(objects), builtInNames, inAnyCase),
+            }));
+        }),
+    schemas: (custom, builtIn) =>
+        Object.entries(custom).map(([name, options]) => ({
+            under: [name],
+            names: namesAmong(Object.keys(options), keysAndAliases(at(builtIn, name))),
+        })),
+    fileTypes: keysOfBoth,
+    enums: (custom, builtIn) =>
+        Object.entries(custom).map(([name, { values = {} }]) => {
+            const { values: builtInValues = {} } = at(builtIn, name);
+            return {
+                under: [name],
+                names: namesAmong(Object.keys(values), Object.keys(builtInValues)).filter((key) =>
+                    shareAVersion(values[key], builtInValues[key])
+                ),
+            };
+        }),
+    placeholders: (custom, builtIn) => {
+        const builtInNames = Object.values(builtIn).flatMap(keysAndAliases);
+        return Object.entries(custom).map(([plugin, placeholders]) => ({
+            under: [plugin],
+            names: namesAmong(Object.keys(placeholders), builtInNames, inAnyCase),
+        }));
+    },
+    metaKeywords: (custom, builtIn) => {
+        const namesOf = (metaKeywords) => metaKeywords.map(({ keyword }) => keyword);
+        return [{ under: [], names: namesAmong(namesOf(custom), namesOf(builtIn), inAnyCase) }];
+    },
+    wikiSources: (custom, builtIn) =>
+        custom.map(({ name, wikis }) => {
+            const source = builtIn.find((other) => other.name === name);
+            return {
+                under: [name],
+                names: namesAmong(Object.keys(wikis), Object.keys(source?.wikis ?? {})),
+            };
+        }),
+    externalTools: (custom, builtIn) => {
+        const namesOf = (tools) => tools.map(({ name }) => name);
+        return [{ under: [], names: namesAmong(namesOf(custom), namesOf(builtIn)) }];
+    },
+    specialCharacters: keysOfBoth,
+};
+
+function keysOfBoth(custom, builtIn) {
+    return [{ under: [], names: namesAmong(Object.keys(custom), Object.keys(builtIn)) }];
+}
+
+/**
+ * The names of a Custom dataset's `datasets` that the Published datasets have too, and those that it
+ * adds to the Object types: `[{ place, names }]`, in the file's order, none without such a name.
+ * `place` is where the names are in the file, such as `objects.mechanic.MyPlugin`, as the extension's
+ * log writes it.
  */
 export function replacedNames(datasets, published) {
-    return Object.entries(datasets).flatMap(([path, dataset]) => {
-        const builtIn = published.datasets[path];
-        if (builtIn === undefined) {
+    return Object.entries(datasets).flatMap(([section, custom]) => {
+        const builtIn = published.datasets[section];
+        if (builtIn === undefined || !Object.hasOwn(SECTIONS, section)) {
             return [];
         }
-        const builtInNames = new Set(namesOf(path, builtIn).map(({ compared }) => compared));
-        const names = [
-            ...new Set(
-                namesOf(path, dataset)
-                    .filter(({ compared }) => builtInNames.has(compared))
-                    .map(({ name }) => name)
-            ),
-        ];
-        return names.length > 0 ? [{ path, names }] : [];
+        return SECTIONS[section](custom, builtIn)
+            .filter(({ names }) => names.length > 0)
+            .map(({ under, names }) => ({ place: [section, ...under].join('.'), names }));
     });
 }

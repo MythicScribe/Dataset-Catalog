@@ -1,7 +1,7 @@
 // The check of a pull request: `npm run check -- --base <the base branch's catalog.json>`.
 // Without --base (or with a file that does not exist) every entry counts as new.
 // SCHEMAS: the branch, tag or commit of MythicScribe whose schemas for authors it checks with, or
-// a local checkout of MythicScribe; master by default. DATASETS: the URL or local file of the
+// a local checkout of MythicScribe; main by default. DATASETS: the URL or local file of the
 // Published datasets that the replaced names are listed against; the newest by default.
 // GITHUB_TOKEN, when set, is sent with the login checks. GITHUB_STEP_SUMMARY, when set (on
 // GitHub), gets the summary too.

@@ -40,20 +40,28 @@ describe('checkEntryData', () => {
         const { files, errors } = await check(`${at}data.json`, { [`${at}data.json`]: badDataset });
         assert.deepEqual(files, []);
         assert.equal(errors.length, 1);
-        assert.match(errors[0], /does not fit custom-datasets-v3\.schema\.json/);
+        assert.match(errors[0], /does not fit custom-datasets-v4\.schema\.json/);
         assert.match(errors[0], /link/);
     });
 
     for (const [why, file] of [
         ['a build', { ...goodDataset, build: 1 }],
-        ['meta/plugins.json', { shape: 3, datasets: { 'meta/plugins.json': ['MyPlugin'] } }],
-        ['another shape', { ...goodDataset, shape: 2 }],
+        ['a list of plugins', { shape: 4, datasets: { plugins: ['MyPlugin'] } }],
     ]) {
         it(`fails a Custom dataset with ${why}`, async () => {
             const { errors } = await check(`${at}data.json`, { [`${at}data.json`]: file });
-            assert.match(errors.join('\n'), /does not fit custom-datasets-v3\.schema\.json/);
+            assert.match(errors.join('\n'), /does not fit custom-datasets-v4\.schema\.json/);
         });
     }
+
+    it('refuses a Custom dataset of shape 3, and names the shape to write', async () => {
+        const file = { shape: 3, datasets: { 'mythic/mymode.json': { FIRST: {} } } };
+        const { files, errors } = await check(`${at}data.json`, { [`${at}data.json`]: file });
+        assert.deepEqual(files, []);
+        assert.deepEqual(errors, [
+            `${at}data.json: its shape is 3, which the catalog refuses: write it in the Dataset shape 4`,
+        ]);
+    });
 
     it('fails a bad file in a Bundle, and passes the good ones', async () => {
         const { files, errors } = await check(`${at}bundle.json`, {

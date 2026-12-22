@@ -1,14 +1,13 @@
 // What the tests download instead of the web: Custom datasets, Bundles and entries, by URL.
-import { loadAuthorSchemas } from '../../scripts/lib/sources.js';
+import { DEFAULT_SCHEMAS_REF, loadAuthorSchemas } from '../../scripts/lib/sources.js';
 
 /**
  * The schemas for authors of MythicScribe that the tests check with: SCHEMAS, a branch of
- * MythicScribe or a local checkout of it, as for the checks; master by default.
+ * MythicScribe or a local checkout of it, as for the checks; the checks' own default without it.
  */
-export const schemas = await loadAuthorSchemas(process.env.SCHEMAS || 'master');
+export const schemas = await loadAuthorSchemas(process.env.SCHEMAS || DEFAULT_SCHEMAS_REF);
 
 export const mechanic = {
-    plugin: 'MyPlugin',
     class: 'MyMechanic',
     name: ['mymechanic', 'Damage'],
     description: 'What it does',
@@ -18,10 +17,10 @@ export const mechanic = {
 
 /** A Custom dataset that fits its schema. */
 export const goodDataset = {
-    shape: 3,
+    shape: 4,
     datasets: {
-        'mechanics/MythicMobs.json': [mechanic],
-        'mythic/mymode.json': { FIRST: { description: 'The first mode' } },
+        objects: { mechanic: { MyPlugin: [mechanic] } },
+        enums: { mymode: { values: { FIRST: { description: 'The first mode' } } } },
     },
 };
 
@@ -29,8 +28,8 @@ const { link, ...withoutLink } = mechanic;
 
 /** A Custom dataset whose Mechanic has no `link`. */
 export const badDataset = {
-    shape: 3,
-    datasets: { 'mechanics/MyPlugin.json': [withoutLink] },
+    shape: 4,
+    datasets: { objects: { mechanic: { MyPlugin: [withoutLink] } } },
 };
 
 /** A file of the old format. */
