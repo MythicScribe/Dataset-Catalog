@@ -28,6 +28,7 @@ const published = {
                 },
             },
             item: { parts: [{ source: 'enum', enum: 'material' }] },
+            audience: { values: { caster: { name: ['self'] }, world: {} } },
         },
         schemas: { mob: { Display: { aliases: ['DisplayName'] }, Health: {} } },
         fileTypes: { mob: {} },
@@ -74,6 +75,24 @@ describe('replacedNames', () => {
         };
         assert.deepEqual(replacedNames(datasets, published), [
             { place: 'enums.material', names: ['DIRT', 'ACACIA_BUTTON'] },
+        ]);
+    });
+
+    it('lists a value of an Enum by any of its names, and one that a part lists', () => {
+        const datasets = {
+            enums: {
+                audience: { values: { self: {}, mine: { name: ['world', 'ours'] } } },
+                barcolor: {
+                    parts: [
+                        { source: 'values', values: ['RED', { min: 1, max: 3 }] },
+                        { source: 'values', prefix: 'MY_', values: ['BLUE'] },
+                    ],
+                },
+            },
+        };
+        assert.deepEqual(replacedNames(datasets, published), [
+            { place: 'enums.audience', names: ['self', 'world'] },
+            { place: 'enums.barcolor', names: ['RED'] },
         ]);
     });
 
@@ -136,7 +155,7 @@ describe('replacedNames', () => {
         assert.deepEqual(replacedNames(datasets, published), []);
     });
 
-    it('lists nothing for a name the Published datasets do not have, nor for the parts of an Enum', () => {
+    it('lists nothing for a name the Published datasets do not have, nor for what a part of an Enum takes from elsewhere', () => {
         const datasets = {
             objects: { reward: { MyPlugin: [{ name: ['damage'] }] } },
             enums: { mine: { values: { RED: {} } }, item: { parts: [{ source: 'enum', enum: 'mine' }] } },

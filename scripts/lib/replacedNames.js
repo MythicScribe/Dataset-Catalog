@@ -29,20 +29,44 @@ function keysAndAliases(named) {
     return Object.entries(named).flatMap(([key, { aliases = [] }]) => [key, ...aliases]);
 }
 
-/** Whether a Minecraft version has both values of an Enum: one with no `versions` is in each. */
-function shareAVersion(value, other) {
-    return [value].flat().some(({ versions }) =>
-        [other].flat().some(
-            ({ versions: others }) =>
-                !versions || !others || versions.some((version) => others.includes(version))
-        )
+/**
+ * The names that an Enum lists, each with the Minecraft versions that have it, if it says them: the
+ * key and the other names of each of its values, and the texts of its `values` parts.
+ */
+function namesOfEnum({ parts = [], values = {} }) {
+    const ofParts = parts
+        .filter(({ source }) => source === 'values')
+        .flatMap(({ prefix = '', values: listed }) =>
+            listed
+                .filter((value) => typeof value === 'string')
+                .map((value) => ({ name: prefix + value }))
+        );
+    const ofValues = Object.entries(values).flatMap(([key, value]) =>
+        [value]
+            .flat()
+            .flatMap(({ name = [], versions }) =>
+                [key, ...name].map((each) => ({ name: each, versions }))
+            )
     );
+    return [...ofParts, ...ofValues];
+}
+
+/** Whether a Minecraft version has both values of an Enum: one with no `versions` is in each. */
+function shareAVersion({ versions }, { versions: others }) {
+    return !versions || !others || versions.some((version) => others.includes(version));
+}
+
+/** The listing of a section of names alone: the keys that both have. */
+function keysOfBoth(custom, builtIn) {
+    return [{ under: [], names: namesAmong(Object.keys(custom), Object.keys(builtIn)) }];
 }
 
 /**
  * For each section of the Datasets, the names to list of a Custom one (`custom`), beside `builtIn`:
- * `[{ under, names }]`, `under` being the names on the way to them in the section. They are compared
- * as the extension merges them. What the `parts` of an Enum take from elsewhere is not listed.
+ * `[{ under, names }]`, `under` being the names on the way to them in the section. Two names are the
+ * same where they are for the extension, in any case or not. Not listed: what the `parts` of an Enum
+ * take from elsewhere, the class of an object, which others can extend, and the aliases of a
+ * Placeholder of the Custom dataset.
  */
 const SECTIONS = {
     // What it adds, as a Custom dataset replaces nothing of a built-in Object type.
@@ -79,14 +103,14 @@ const SECTIONS = {
         })),
     fileTypes: keysOfBoth,
     enums: (custom, builtIn) =>
-        Object.entries(custom).map(([name, { values = {} }]) => {
-            const { values: builtInValues = {} } = at(builtIn, name);
-            return {
-                under: [name],
-                names: namesAmong(Object.keys(values), Object.keys(builtInValues)).filter((key) =>
-                    shareAVersion(values[key], builtInValues[key])
-                ),
-            };
+        Object.entries(custom).map(([key, data]) => {
+            const builtInValues = namesOfEnum(at(builtIn, key));
+            const replacing = namesOfEnum(data).filter((value) =>
+                builtInValues.some(
+                    (other) => other.name === value.name && shareAVersion(value, other)
+                )
+            );
+            return { under: [key], names: [...new Set(replacing.map(({ name }) => name))] };
         }),
     placeholders: (custom, builtIn) => {
         const builtInNames = Object.values(builtIn).flatMap(keysAndAliases);
@@ -114,15 +138,11 @@ const SECTIONS = {
     specialCharacters: keysOfBoth,
 };
 
-function keysOfBoth(custom, builtIn) {
-    return [{ under: [], names: namesAmong(Object.keys(custom), Object.keys(builtIn)) }];
-}
-
 /**
  * The names of a Custom dataset's `datasets` that the Published datasets have too, and those that it
- * adds to the Object types: `[{ place, names }]`, in the file's order, none without such a name.
- * `place` is where the names are in the file, such as `objects.mechanic.MyPlugin`, as the extension's
- * log writes it.
+ * adds to the Object types: `[{ place, names }]`, the sections in the file's order, none without such
+ * a name. `place` is where the names are in the file, such as `objects.mechanic.MyPlugin`, as the
+ * extension's log writes it.
  */
 export function replacedNames(datasets, published) {
     return Object.entries(datasets).flatMap(([section, custom]) => {
